@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thai Study Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body {
+  margin: 0;
+  background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+  font-family: sans-serif;
+}
+.container {
+  max-width: 500px;
+  margin: auto;
+  padding: 20px;
+}
+.card {
+  background: #fff;
+  border-radius: 25px;
+  padding: 20px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+h1 {
+  text-align: center;
+}
+button {
+  width: 100%;
+  padding: 15px;
+  margin: 8px 0;
+  border: none;
+  border-radius: 15px;
+  font-size: 18px;
+  cursor: pointer;
+}
+.correct { background: #4caf50; color: white; }
+.wrong { background: #f44336; color: white; }
+.choice { background: #ffe4e1; }
+select {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+}
+#progress {
+  text-align: center;
+  margin: 10px 0;
+  font-weight: bold;
+}
+#question {
+  font-family: 'Sarabun', sans-serif;
+  font-size: 34px;
+  letter-spacing: 0.5px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<h1>🇹🇭 Thai Quiz 🌸</h1>
+
+<select id="level">
+  <option value="beginner">初級</option>
+  <option value="intermediate">中級</option>
+  <option value="advanced">上級</option>
+</select>
+
+<button onclick="startQuiz()">スタート</button>
+<button onclick="startReview()">復習モード</button>
+<button onclick="speak(currentWord)">🔊 発音</button>
+
+<div id="progress"></div>
+<h2 id="question"></h2>
+<div id="choices"></div>
+<h3 id="result"></h3>
+</div>
+</div>
+
+<script>
+const data = {
+ beginner: [
+{thai:"กิน (gin)", jp:"食べる"},
+{thai:"ดื่ม (deum)", jp:"飲む"},
+{thai:"ไป (bpai)", jp:"行く"},
+{thai:"มา (maa)", jp:"来る"},
+{thai:"ทำ (tam)", jp:"する"},
+{thai:"ดู (duu)", jp:"見る"},
+{thai:"ฟัง (fang)", jp:"聞く"},
+{thai:"พูด (phuut)", jp:"話す"},
+{thai:"อ่าน (aan)", jp:"読む"},
+{thai:"เขียน (khian)", jp:"書く"},
+{thai:"นอน (non)", jp:"寝る"},
+{thai:"ตื่น (tuen)", jp:"起きる"},
+{thai:"ซื้อ (seu)", jp:"買う"},
+{thai:"ขาย (khaai)", jp:"売る"},
+{thai:"ใช้ (chai)", jp:"使う"},
+{thai:"เปิด (poet)", jp:"開ける"},
+{thai:"ปิด (pit)", jp:"閉める"},
+{thai:"รู้ (ruu)", jp:"知る"},
+{thai:"เข้าใจ (khaojai)", jp:"理解する"},
+{thai:"จำ (jam)", jp:"覚える"},
+{thai:"ชอบ (chop)", jp:"好き"},
+{thai:"รัก (rak)", jp:"愛する"},
+{thai:"เกลียด (kliat)", jp:"嫌い"},
+{thai:"อยาก (yaak)", jp:"～したい"},
+{thai:"ต้อง (tong)", jp:"～しなければならない"},
+{thai:"ให้ (hai)", jp:"与える"},
+{thai:"เอา (ao)", jp:"取る"},
+{thai:"อยู่ (yuu)", jp:"いる"},
+{thai:"มี (mii)", jp:"持つ・ある"},
+{thai:"ไม่มี (mai mii)", jp:"ない"},
+{thai:"คน (khon)", jp:"人"},
+{thai:"เด็ก (dek)", jp:"子ども"},
+{thai:"ผู้หญิง (phuying)", jp:"女性"},
+{thai:"ผู้ชาย (phuchai)", jp:"男性"},
+{thai:"เพื่อน (phuean)", jp:"友達"},
+{thai:"ครอบครัว (khropkhrua)", jp:"家族"},
+{thai:"บ้าน (baan)", jp:"家"},
+{thai:"ห้อง (hong)", jp:"部屋"},
+{thai:"โรงเรียน (rongrian)", jp:"学校"},
+{thai:"งาน (ngaan)", jp:"仕事"},
+{thai:"เงิน (ngoen)", jp:"お金"},
+{thai:"เวลา (welaa)", jp:"時間"},
+{thai:"วัน (wan)", jp:"日"},
+{thai:"ปี (pii)", jp:"年"},
+{thai:"อาหาร (aahaan)", jp:"食べ物"},
+{thai:"น้ำ (naam)", jp:"水"},
+{thai:"กาแฟ (gaafae)", jp:"コーヒー"},
+{thai:"ข้าว (khaao)", jp:"ご飯"},
+{thai:"เนื้อ (nuea)", jp:"肉"},
+{thai:"ปลา (plaa)", jp:"魚"},
+{thai:"รถ (rot)", jp:"車"},
+{thai:"ถนน (thanon)", jp:"道"},
+{thai:"ตลาด (talaat)", jp:"市場"},
+{thai:"ร้าน (raan)", jp:"店"},
+{thai:"โรงพยาบาล (rongphayabaan)", jp:"病院"},
+{thai:"ธนาคาร (thanakhaan)", jp:"銀行"},
+{thai:"โทรศัพท์ (thorasap)", jp:"電話"},
+{thai:"หนังสือ (nangsue)", jp:"本"},
+{thai:"โต๊ะ (to)", jp:"テーブル"},
+{thai:"เก้าอี้ (kao ii)", jp:"椅子"},
+{thai:"เสื้อ (seua)", jp:"服"},
+{thai:"กางเกง (kaangeng)", jp:"ズボン"},
+{thai:"รองเท้า (rongthao)", jp:"靴"},
+{thai:"อากาศ (aagaat)", jp:"天気"},
+{thai:"ฝน (fon)", jp:"雨"},
+{thai:"แดด (daet)", jp:"日差し"},
+{thai:"ลม (lom)", jp:"風"},
+{thai:"ประเทศ (prathet)", jp:"国"},
+{thai:"เมือง (mueang)", jp:"都市"},
+{thai:"ภาษา (phaasaa)", jp:"言語"},
+{thai:"ดี (dii)", jp:"良い"},
+{thai:"ไม่ดี (mai dii)", jp:"悪い"},
+{thai:"ใหญ่ (yai)", jp:"大きい"},
+{thai:"เล็ก (lek)", jp:"小さい"},
+{thai:"สูง (suung)", jp:"高い"},
+{thai:"ต่ำ (tam)", jp:"低い"},
+{thai:"เร็ว (reo)", jp:"速い"},
+{thai:"ช้า (chaa)", jp:"遅い"},
+{thai:"ใหม่ (mai)", jp:"新しい"},
+{thai:"เก่า (gao)", jp:"古い"},
+{thai:"ร้อน (ron)", jp:"暑い"},
+{thai:"เย็น (yen)", jp:"涼しい"},
+{thai:"อร่อย (aroi)", jp:"美味しい"},
+{thai:"แพง (phaeng)", jp:"高い"},
+{thai:"ถูก (thuuk)", jp:"安い"},
+{thai:"ง่าย (ngaai)", jp:"簡単"},
+{thai:"ยาก (yaak)", jp:"難しい"},
+{thai:"สวย (suay)", jp:"美しい"},
+{thai:"หล่อ (lo)", jp:"ハンサム"},
+{thai:"น่ารัก (naarak)", jp:"かわいい"},
+{thai:"สะอาด (sa-aad)", jp:"清潔"},
+{thai:"สกปรก (sokkaprok)", jp:"汚い"},
+{thai:"เงียบ (ngiap)", jp:"静か"},
+{thai:"ดัง (dang)", jp:"うるさい"},
+{thai:"ไกล (klai)", jp:"遠い"},
+{thai:"ใกล้ (glai)", jp:"近い"},
+{thai:"เต็ม (tem)", jp:"いっぱい"},
+{thai:"ว่าง (waang)", jp:"空いている"},
+{thai:"หนัก (nak)", jp:"重い"},
+{thai:"เบา (bao)", jp:"軽い"},
+{thai:"ฉัน (chan)", jp:"私"},
+{thai:"ผม (phom)", jp:"僕"},
+{thai:"คุณ (khun)", jp:"あなた"},
+{thai:"เขา (khao)", jp:"彼・彼女"},
+{thai:"เรา (rao)", jp:"私たち"},
+{thai:"นี้ (nii)", jp:"これ"},
+{thai:"นั้น (nan)", jp:"あれ"},
+{thai:"ที่นี่ (thinii)", jp:"ここ"},
+{thai:"ที่นั่น (thinan)", jp:"そこ"},
+{thai:"อะไร (arai)", jp:"何"},
+{thai:"ใคร (khrai)", jp:"誰"},
+{thai:"ที่ไหน (thinai)", jp:"どこ"},
+{thai:"เมื่อไหร่ (muearai)", jp:"いつ"},
+{thai:"ทำไม (tammai)", jp:"なぜ"},
+{thai:"อย่างไร (yangrai)", jp:"どうやって"},
+{thai:"ใช่ (chai)", jp:"はい"},
+{thai:"ไม่ใช่ (mai chai)", jp:"いいえ"},
+{thai:"ได้ (dai)", jp:"できる"},
+{thai:"ไม่ได้ (mai dai)", jp:"できない"},
+{thai:"มาก (maak)", jp:"とても"},
+{thai:"น้อย (noi)", jp:"少し"},
+{thai:"แล้ว (laeo)", jp:"もう"},
+{thai:"ยัง (yang)", jp:"まだ"},
+{thai:"กับ (kap)", jp:"～と"},
+{thai:"ของ (khong)", jp:"～の"},
+{thai:"ใน (nai)", jp:"～の中"},
+{thai:"บน (bon)", jp:"～の上"},
+{thai:"ใต้ (tai)", jp:"～の下"},
+{thai:"ก่อน (kon)", jp:"前"},
+{thai:"หลัง (lang)", jp:"後"},
+{thai:"ศูนย์ (soon)", jp:"0"},
+{thai:"หนึ่ง (nueng)", jp:"1"},
+{thai:"สอง (song)", jp:"2"},
+{thai:"สาม (saam)", jp:"3"},
+{thai:"สี่ (sii)", jp:"4"},
+{thai:"ห้า (haa)", jp:"5"},
+{thai:"หก (hok)", jp:"6"},
+{thai:"เจ็ด (jet)", jp:"7"},
+{thai:"แปด (paet)", jp:"8"},
+{thai:"เก้า (kao)", jp:"9"},
+{thai:"สิบ (sip)", jp:"10"},
+{thai:"วันนี้ (wannii)", jp:"今日"},
+{thai:"พรุ่งนี้ (phrungnii)", jp:"明日"},
+{thai:"เมื่อวาน (mueawan)", jp:"昨日"},
+{thai:"ตอนนี้ (tonnii)", jp:"今"},
+{thai:"เช้า (chao)", jp:"朝"},
+{thai:"กลางวัน (klaangwan)", jp:"昼"},
+{thai:"เย็น (yen)", jp:"夕方"},
+{thai:"กลางคืน (klaangkhuen)", jp:"夜"},
+{thai:"ชั่วโมง (chuamong)", jp:"時間"},
+{thai:"สวัสดี (sawasdee)", jp:"こんにちは"},
+{thai:"ขอบคุณ (khopkhun)", jp:"ありがとう"},
+{thai:"ขอโทษ (kho thot)", jp:"ごめんなさい"},
+{thai:"ไม่เป็นไร (mai pen rai)", jp:"大丈夫"},
+{thai:"สบายดีไหม (sabaai dii mai)", jp:"元気？"},
+{thai:"สบายดี (sabaai dii)", jp:"元気"},
+{thai:"กี่บาท (kii baat)", jp:"いくら？"},
+{thai:"ลดได้ไหม (lot dai mai)", jp:"値引きできる？"},
+{thai:"แพงไป (phaeng bpai)", jp:"高すぎ"},
+{thai:"เอาอันนี้ (ao an nii)", jp:"これください"},
+{thai:"ไม่เอา (mai ao)", jp:"いらない"},
+{thai:"ขอ (kho)", jp:"～ください"},
+{thai:"เข้าใจแล้ว (khaojai laeo)", jp:"わかった"},
+{thai:"ไม่เข้าใจ (mai khaojai)", jp:"わからない"},
+{thai:"พูดอีกครั้ง (phuut ik khrang)", jp:"もう一度"},
+{thai:"ช่วยหน่อย (chuai noi)", jp:"手伝って"},
+{thai:"รอหน่อย (ro noi)", jp:"待って"},
+{thai:"ไปกันเถอะ (bpai kan tho)", jp:"行こう"},
+{thai:"อยู่ที่ไหน (yuu thinai)", jp:"どこ？"},
+{thai:"ไปยังไง (bpai yangrai)", jp:"行き方？"},
+{thai:"เปิด (poet)", jp:"開いてる"},
+{thai:"ปิด (pit)", jp:"閉まってる"},
+{thai:"เต็ม (tem)", jp:"満席"},
+{thai:"หิว (hiu)", jp:"お腹すいた"},
+{thai:"อิ่ม (im)", jp:"満腹"},
+{thai:"ง่วง (nguang)", jp:"眠い"},
+{thai:"ดีมาก (dii maak)", jp:"とても良い"},
+{thai:"ไม่ดีเลย (mai dii loei)", jp:"全然ダメ"},
+{thai:"จริง (jing)", jp:"本当"},
+{thai:"ไม่จริง (mai jing)", jp:"違う"},
+{thai:"แน่นอน (naenon)", jp:"もちろん"},
+{thai:"อาจจะ (aat ja)", jp:"たぶん"},
+{thai:"ใช่ไหม (chai mai)", jp:"～でしょ"},
+{thai:"เหรอ (ro)", jp:"～なの？"},
+{thai:"เท่าไหร่ (thaorai)", jp:"いくら"},
+{thai:"นิดหน่อย (nit noi)", jp:"少し"},
+{thai:"ทุกวัน (thuk wan)", jp:"毎日"},
+{thai:"บางครั้ง (baang khrang)", jp:"時々"},
+{thai:"เร็วๆ (reo reo)", jp:"早く"},
+{thai:"ช้าๆ (chaa chaa)", jp:"ゆっくり"},
+{thai:"มากไป (maak bpai)", jp:"多すぎ"},
+{thai:"พอ (pho)", jp:"十分"},
+{thai:"เริ่ม (roem)", jp:"始める"},
+{thai:"จบ (jop)", jp:"終わる"},
+{thai:"ลอง (long)", jp:"試す"},
+{thai:"คิด (khit)", jp:"考える"},
+{thai:"รู้สึก (ruusuek)", jp:"感じる"},
+{thai:"จำได้ (jam dai)", jp:"覚えている"},
+{thai:"ลืม (luem)", jp:"忘れる"},
+{thai:"พบ (phop)", jp:"会う"}
+
+ ],
+ intermediate: [
+{thai:"เรียนรู้ (rianruu)", jp:"学ぶ"},
+{thai:"สอน (son)", jp:"教える"},
+{thai:"อธิบาย (athibai)", jp:"説明する"},
+{thai:"แนะนำ (naenam)", jp:"紹介する・勧める"},
+{thai:"เลือก (lueak)", jp:"選ぶ"},
+{thai:"ตัดสินใจ (tatsinjai)", jp:"決める"},
+{thai:"วางแผน (waang phaen)", jp:"計画する"},
+{thai:"เตรียม (triam)", jp:"準備する"},
+{thai:"จัดการ (jatkaan)", jp:"管理する"},
+{thai:"แก้ไข (kaekhai)", jp:"修正する"},
+{thai:"พัฒนา (phatthana)", jp:"発展させる"},
+{thai:"เปลี่ยนแปลง (plianplaeng)", jp:"変える"},
+{thai:"เพิ่ม (phoem)", jp:"増やす"},
+{thai:"ลด (lot)", jp:"減らす"},
+{thai:"เปรียบเทียบ (priapthiap)", jp:"比較する"},
+{thai:"ตรวจสอบ (truat sop)", jp:"確認する"},
+{thai:"วิเคราะห์ (wikhro)", jp:"分析する"},
+{thai:"วิจัย (wijai)", jp:"研究する"},
+{thai:"ทดลอง (thotlong)", jp:"実験する"},
+{thai:"สร้าง (saang)", jp:"作る"},
+{thai:"ซ่อม (som)", jp:"修理する"},
+{thai:"ใช้ชีวิต (chai chiwit)", jp:"生活する"},
+{thai:"เดินทาง (dernthang)", jp:"旅行する"},
+{thai:"ติดต่อ (tidto)", jp:"連絡する"},
+{thai:"นัด (nat)", jp:"約束する"},
+{thai:"ยกเลิก (yokloek)", jp:"キャンセルする"},
+{thai:"สมัคร (samak)", jp:"応募する"},
+{thai:"เข้าร่วม (khao ruam)", jp:"参加する"},
+{thai:"ออกจาก (ok jaak)", jp:"離れる"},
+{thai:"กลับมา (klap maa)", jp:"戻る"},
+{thai:"เปิดเผย (poet phoei)", jp:"公開する"},
+{thai:"ปกป้อง (pokpong)", jp:"守る"},
+{thai:"สนับสนุน (sanapsanun)", jp:"支援する"},
+{thai:"ปฏิเสธ (patiset)", jp:"拒否する"},
+{thai:"ยอมรับ (yomrap)", jp:"受け入れる"},
+{thai:"ควบคุม (khuapkhum)", jp:"制御する"},
+{thai:"หลีกเลี่ยง (liik liang)", jp:"避ける"},
+{thai:"ค้นหา (khonha)", jp:"探す"},
+{thai:"รวบรวม (ruapruam)", jp:"集める"},
+{thai:"แจกจ่าย (jaekjaai)", jp:"配る"},
+{thai:"ความคิด (khwaam khit)", jp:"考え"},
+{thai:"ความรู้ (khwaam ruu)", jp:"知識"},
+{thai:"ความเข้าใจ (khwaam khaojai)", jp:"理解"},
+{thai:"ความสามารถ (khwaam saamart)", jp:"能力"},
+{thai:"ประสบการณ์ (prasopkaan)", jp:"経験"},
+{thai:"ปัญหา (panhaa)", jp:"問題"},
+{thai:"คำตอบ (khamtop)", jp:"答え"},
+{thai:"เหตุผล (hetphon)", jp:"理由"},
+{thai:"เป้าหมาย (paomai)", jp:"目標"},
+{thai:"ความสำเร็จ (khwaam samret)", jp:"成功"},
+{thai:"ความล้มเหลว (khwaam lomlaeo)", jp:"失敗"},
+{thai:"โอกาส (okaat)", jp:"機会"},
+{thai:"ความจำเป็น (khwaam jampen)", jp:"必要性"},
+{thai:"ความแตกต่าง (khwaam taektaang)", jp:"違い"},
+{thai:"ความเหมือน (khwaam muean)", jp:"類似"},
+{thai:"สถานการณ์ (sathaanakaan)", jp:"状況"},
+{thai:"สภาพ (saphap)", jp:"状態"},
+{thai:"สิ่งแวดล้อม (singwaedlom)", jp:"環境"},
+{thai:"พลังงาน (phalangngaan)", jp:"エネルギー"},
+{thai:"ทรัพยากร (sapphayakon)", jp:"資源"},
+{thai:"ระบบ (rabop)", jp:"システム"},
+{thai:"กระบวนการ (krabuan kaan)", jp:"プロセス"},
+{thai:"โครงสร้าง (khrongsang)", jp:"構造"},
+{thai:"ข้อมูล (khomun)", jp:"データ"},
+{thai:"หลักการ (lakkaan)", jp:"原則"},
+{thai:"ทฤษฎี (tritsadee)", jp:"理論"},
+{thai:"งานวิจัย (ngaan wijai)", jp:"研究"},
+{thai:"ผลลัพธ์ (phonlaph)", jp:"結果"},
+{thai:"ผลกระทบ (phonkrathop)", jp:"影響"},
+{thai:"ความสัมพันธ์ (khwaam samphan)", jp:"関係"},
+{thai:"วัฒนธรรม (watthanatham)", jp:"文化"},
+{thai:"ประเพณี (prapheni)", jp:"伝統"},
+{thai:"ศาสนา (satsana)", jp:"宗教"},
+{thai:"การศึกษา (kaansueksa)", jp:"教育"},
+{thai:"เศรษฐกิจ (setthakit)", jp:"経済"},
+{thai:"การเมือง (kaanmueang)", jp:"政治"},
+{thai:"กฎหมาย (kotmai)", jp:"法律"},
+{thai:"สิทธิ (sitthi)", jp:"権利"},
+{thai:"หน้าที่ (naathii)", jp:"義務"},
+{thai:"อิสระ (itsara)", jp:"自由"},
+{thai:"สำคัญ (samkhan)", jp:"重要"},
+{thai:"จำเป็น (jampen)", jp:"必要"},
+{thai:"เป็นไปได้ (penpai dai)", jp:"可能"},
+{thai:"ยากขึ้น (yaak kheun)", jp:"より難しい"},
+{thai:"ง่ายขึ้น (ngaai kheun)", jp:"より簡単"},
+{thai:"รวดเร็ว (ruat reo)", jp:"素早い"},
+{thai:"ทันที (thanthii)", jp:"すぐに"},
+{thai:"อย่างช้า (yaang chaa)", jp:"ゆっくりと"},
+{thai:"อย่างระมัดระวัง (ramat rawang)", jp:"注意深く"},
+{thai:"อย่างชัดเจน (chatjen)", jp:"明確に"},
+{thai:"โดยทั่วไป (dooi thua pai)", jp:"一般的に"},
+{thai:"โดยเฉพาะ (dooi chaphaw)", jp:"特に"},
+{thai:"จริงจัง (jingjang)", jp:"真剣"},
+{thai:"ชั่วคราว (chua khraao)", jp:"一時的"},
+{thai:"ถาวร (thaawon)", jp:"永久的"},
+{thai:"ซับซ้อน (sapson)", jp:"複雑"},
+{thai:"เรียบง่าย (riap ngaai)", jp:"シンプル"},
+{thai:"เหมาะสม (mohsom)", jp:"適切"},
+{thai:"ไม่เหมาะสม (mai mohsom)", jp:"不適切"},
+{thai:"เท่าเทียม (thaothiam)", jp:"平等"},
+{thai:"แตกต่างกัน (taektaang kan)", jp:"異なる"},
+{thai:"คล้ายกัน (khlaai kan)", jp:"似ている"},
+{thai:"สมบูรณ์ (sombuun)", jp:"完全"},
+{thai:"ขาด (khaat)", jp:"不足"},
+{thai:"เกิน (koen)", jp:"過剰"},
+{thai:"ปลอดภัย (plodphai)", jp:"安全"},
+{thai:"อันตราย (antarai)", jp:"危険"},
+{thai:"มีประโยชน์ (mii prayot)", jp:"有益"},
+{thai:"ไร้ประโยชน์ (rai prayot)", jp:"無益"},
+{thai:"น่าสนใจ (na sonjai)", jp:"興味深い"},
+{thai:"น่าเบื่อ (na buea)", jp:"退屈"},
+{thai:"น่ากลัว (na klua)", jp:"怖い"},
+{thai:"น่าประทับใจ (na prathapjai)", jp:"印象的"},
+{thai:"ถูกต้อง (thuuk tong)", jp:"正しい"},
+{thai:"ผิด (phit)", jp:"間違い"},
+{thai:"เหมือนเดิม (muean derm)", jp:"前と同じ"},
+{thai:"เปลี่ยนไป (plian bpai)", jp:"変わった"},
+{thai:"ดีขึ้น (dii kheun)", jp:"良くなった"},
+{thai:"แย่ลง (yae long)", jp:"悪くなった"},
+{thai:"เพียงพอ (phiang pho)", jp:"十分"},
+{thai:"เพราะ (phro)", jp:"なぜなら"},
+{thai:"ดังนั้น (dangnan)", jp:"だから"},
+{thai:"แต่ (tae)", jp:"しかし"},
+{thai:"หรือ (rue)", jp:"または"},
+{thai:"และ (lae)", jp:"そして"},
+{thai:"ถ้า (thaa)", jp:"もし"},
+{thai:"เมื่อ (muea)", jp:"～するとき"},
+{thai:"ระหว่าง (rawaang)", jp:"～の間"},
+{thai:"ตั้งแต่ (tangtae)", jp:"～から"},
+{thai:"จนถึง (jon thueng)", jp:"～まで"},
+{thai:"เพื่อ (phuea)", jp:"～のために"},
+{thai:"เกี่ยวกับ (kiao kap)", jp:"～について"},
+{thai:"ตาม (taam)", jp:"～に従って"},
+{thai:"เนื่องจาก (nueangjaak)", jp:"～のため"},
+{thai:"แม้ว่า (maewa)", jp:"～だけれども"},
+{thai:"ยิ่ง…ยิ่ง… (ying…ying…)", jp:"～すればするほど"},
+{thai:"ไม่เพียงแต่…แต่ยัง… (mai phiang tae…)", jp:"～だけでなく"},
+{thai:"ทั้ง…และ… (thang…lae…)", jp:"～も～も"},
+{thai:"มากกว่า (maak kwaa)", jp:"～より多い"},
+{thai:"น้อยกว่า (noi kwaa)", jp:"～より少ない"},
+{thai:"เท่ากับ (thaokap)", jp:"同じ"},
+{thai:"ประมาณ (pramaan)", jp:"約"},
+{thai:"เกือบ (kueap)", jp:"ほぼ"},
+{thai:"แทบจะ (thaep ja)", jp:"ほとんど"},
+{thai:"อย่างน้อย (yaang noi)", jp:"少なくとも"},
+{thai:"ส่วนใหญ่ (suan yai)", jp:"大部分"},
+{thai:"บางส่วน (baang suan)", jp:"一部"},
+{thai:"ทั้งหมด (thangmot)", jp:"全部"},
+{thai:"อีกครั้ง (ik khrang)", jp:"もう一度"},
+{thai:"ในที่สุด (nai thisut)", jp:"最終的に"},
+{thai:"ทันใดนั้น (than dai nan)", jp:"突然"},
+{thai:"หลังจากนั้น (lang jaak nan)", jp:"その後"},
+{thai:"ก่อนหน้านั้น (kon naa nan)", jp:"その前"},
+{thai:"พร้อมกัน (phrom kan)", jp:"同時に"},
+{thai:"ต่อไป (topai)", jp:"次に"},
+{thai:"ย้อนกลับ (yon klap)", jp:"戻る"},
+{thai:"ขึ้นอยู่กับ (khuen yuu kap)", jp:"～による"},
+{thai:"แทนที่จะ (thaen thi ja)", jp:"代わりに"},
+{thai:"โดย (dooi)", jp:"～によって"},
+{thai:"ผ่าน (phaan)", jp:"～を通して"},
+{thai:"มลพิษ (monlapit)", jp:"汚染"},
+{thai:"ภาวะโลกร้อน (phawa lok ron)", jp:"地球温暖化"},
+{thai:"ก๊าซ (kaat)", jp:"ガス"},
+{thai:"คาร์บอน (carbon)", jp:"炭素"},
+{thai:"อุณหภูมิ (unhaphum)", jp:"温度"},
+{thai:"ระบบนิเวศ (rabop niwet)", jp:"生態系"},
+{thai:"สิ่งมีชีวิต (sing miichiwit)", jp:"生物"},
+{thai:"พันธุ์ (phan)", jp:"種"},
+{thai:"สูญพันธุ์ (suunphan)", jp:"絶滅"},
+{thai:"อนุรักษ์ (anurak)", jp:"保護"},
+{thai:"รีไซเคิล (recycle)", jp:"リサイクル"},
+{thai:"ขยะ (khaya)", jp:"ゴミ"},
+{thai:"พลาสติก (plastic)", jp:"プラスチック"},
+{thai:"พลังงานแสงอาทิตย์ (solar energy)", jp:"太陽エネルギー"},
+{thai:"ไฟฟ้า (faifa)", jp:"電気"},
+{thai:"เทคโนโลยี (technology)", jp:"技術"},
+{thai:"อินเทอร์เน็ต (internet)", jp:"インターネット"},
+{thai:"โปรแกรม (program)", jp:"プログラム"},
+{thai:"ข้อมูลดิจิทัล (digital data)", jp:"デジタルデータ"},
+{thai:"ความปลอดภัยไซเบอร์ (cyber security)", jp:"サイバー安全"},
+{thai:"บริษัท (borisat)", jp:"会社"},
+{thai:"องค์กร (ongkon)", jp:"組織"},
+{thai:"พนักงาน (phanakngaan)", jp:"従業員"},
+{thai:"ลูกค้า (luukhaa)", jp:"顧客"},
+{thai:"การบริการ (kaan borikaan)", jp:"サービス"},
+{thai:"รายได้ (raaidai)", jp:"収入"},
+{thai:"ค่าใช้จ่าย (kha chai jaai)", jp:"支出"},
+{thai:"กำไร (kamrai)", jp:"利益"},
+{thai:"ขาดทุน (khaatthun)", jp:"損失"},
+{thai:"การลงทุน (kaan longthun)", jp:"投資"},
+{thai:"สุขภาพ (sukhaphaap)", jp:"健康"},
+{thai:"โรค (rok)", jp:"病気"},
+{thai:"การรักษา (kaan raksa)", jp:"治療"},
+{thai:"ยา (yaa)", jp:"薬"},
+{thai:"อาการ (aakaan)", jp:"症状"},
+{thai:"สื่อ (suea)", jp:"メディア"},
+{thai:"ข่าว (khaao)", jp:"ニュース"},
+{thai:"การสื่อสาร (kaan sueasaan)", jp:"コミュニケーション"},
+{thai:"ความคิดเห็น (khwaam khit hen)", jp:"意見"},
+{thai:"การตัดสิน (kaan tatsin)", jp:"判断"}
+ ],
+
+
+ advanced: [
+ {thai:"บูรณาการ (buranakaan)", jp:"統合する"},
+{thai:"ประเมิน (pramoen)", jp:"評価する"},
+{thai:"พิจารณา (phijarana)", jp:"検討する"},
+{thai:"สังเคราะห์ (sangkhro)", jp:"総合する"},
+{thai:"สรุป (sarup)", jp:"要約する"},
+{thai:"ตีความ (tikhwaam)", jp:"解釈する"},
+{thai:"ตั้งสมมติฐาน (tang sommutthaan)", jp:"仮説を立てる"},
+{thai:"ทดสอบ (thotsop)", jp:"テストする"},
+{thai:"ตรวจวัด (truat wat)", jp:"測定する"},
+{thai:"เก็บตัวอย่าง (kep tua yaang)", jp:"サンプル採取する"},
+{thai:"ประยุกต์ใช้ (prayuk chai)", jp:"応用する"},
+{thai:"ปรับปรุง (prapprung)", jp:"改善する"},
+{thai:"เสริมสร้าง (soemsaang)", jp:"強化する"},
+{thai:"ขยาย (khaayai)", jp:"拡大する"},
+{thai:"ย่อ (yo)", jp:"縮小する"},
+{thai:"จัดลำดับ (jat lamdap)", jp:"順序付ける"},
+{thai:"จำแนก (jamnaek)", jp:"分類する"},
+{thai:"ระบุ (rabu)", jp:"特定する"},
+{thai:"ชี้แจง (chiijaeng)", jp:"説明する（公式）"},
+{thai:"โต้แย้ง (to yaeng)", jp:"反論する"},
+{thai:"วิพากษ์วิจารณ์ (wiphakwijaan)", jp:"批評する"},
+{thai:"ตั้งคำถาม (tang khamthaam)", jp:"問いを立てる"},
+{thai:"พิสูจน์ (phisut)", jp:"証明する"},
+{thai:"ยืนยัน (yuenyan)", jp:"確認・断言する"},
+{thai:"ปฏิบัติ (patibat)", jp:"実行する"},
+{thai:"บริหาร (borihan)", jp:"運営する"},
+{thai:"กำกับ (kamkap)", jp:"監督する"},
+{thai:"คาดการณ์ (khaatkaan)", jp:"予測する"},
+{thai:"เฝ้าระวัง (fao rawang)", jp:"監視する"},
+{thai:"ตรวจจับ (truat jap)", jp:"検知する"},
+{thai:"กระตุ้น (kratun)", jp:"刺激する"},
+{thai:"ยับยั้ง (yapyang)", jp:"抑制する"},
+{thai:"บรรเทา (banthao)", jp:"軽減する"},
+{thai:"ฟื้นฟู (fuenfuu)", jp:"回復させる"},
+{thai:"ชดเชย (chotchoei)", jp:"補償する"},
+{thai:"อำนวย (amnuaai)", jp:"促進する"},
+{thai:"ผลักดัน (phakdan)", jp:"推進する"},
+{thai:"สะท้อน (sathon)", jp:"反映する"},
+{thai:"ต่อยอด (toyot)", jp:"発展させる"},
+{thai:"ร่าง (raang)", jp:"起草する"},
+{thai:"แนวคิด (naewkhit)", jp:"概念"},
+{thai:"กรอบแนวคิด (krop naewkhit)", jp:"理論枠組み"},
+{thai:"นิยาม (niyaam)", jp:"定義"},
+{thai:"สมมติฐาน (sommutthaan)", jp:"仮説"},
+{thai:"ตัวแปร (tua prae)", jp:"変数"},
+{thai:"หลักฐาน (lakhthaan)", jp:"証拠"},
+{thai:"ความน่าเชื่อถือ (khwaam naachuea thue)", jp:"信頼性"},
+{thai:"ความแม่นยำ (khwaam maenyaam)", jp:"精度"},
+{thai:"ความถูกต้อง (khwaam thuuk tong)", jp:"正確性"},
+{thai:"ข้อจำกัด (kho jamkat)", jp:"制約"},
+{thai:"ข้อเสนอ (kho sanoe)", jp:"提案"},
+{thai:"ข้อสรุป (kho sarup)", jp:"結論"},
+{thai:"ประเด็น (praden)", jp:"論点"},
+{thai:"มุมมอง (mummong)", jp:"視点"},
+{thai:"ทัศนคติ (thatsanakhati)", jp:"態度"},
+{thai:"ความเชื่อ (khwaam chuea)", jp:"信念"},
+{thai:"คุณค่า (khunkha)", jp:"価値"},
+{thai:"จริยธรรม (jariyatham)", jp:"倫理"},
+{thai:"ความยุติธรรม (khwaam yuttitham)", jp:"正義"},
+{thai:"ความรับผิดชอบ (khwaam rapphitchop)", jp:"責任"},
+{thai:"อำนาจ (amnaat)", jp:"権力"},
+{thai:"อิทธิพล (itthiphon)", jp:"影響力"},
+{thai:"แนวโน้ม (naewnom)", jp:"傾向"},
+{thai:"ดัชนี (datchanii)", jp:"指標"},
+{thai:"เกณฑ์ (kent)", jp:"基準"},
+{thai:"ภาพรวม (phaapruam)", jp:"全体像"},
+{thai:"บริบท (boribot)", jp:"文脈"},
+{thai:"ปัจจัย (patjai)", jp:"要因"},
+{thai:"ผลพวง (phonphuang)", jp:"波及効果"},
+{thai:"ความท้าทาย (khwaam thaathai)", jp:"課題"},
+{thai:"ศักยภาพ (sakkayaphap)", jp:"潜在力"},
+{thai:"ขอบเขต (khopkhet)", jp:"範囲"},
+{thai:"โครงร่าง (khrongraang)", jp:"概要"},
+{thai:"เนื้อหา (nueahaa)", jp:"内容"},
+{thai:"รายละเอียด (raailaaiat)", jp:"詳細"},
+{thai:"ข้อเท็จจริง (khothatjing)", jp:"事実"},
+{thai:"ความคลาดเคลื่อน (khwaam khlat khluean)", jp:"誤差"},
+{thai:"ความเสี่ยง (khwaam siang)", jp:"リスク"},
+{thai:"ความไม่แน่นอน (khwaam mai naenon)", jp:"不確実性"},
+{thai:"สมดุล (somdun)", jp:"バランス"},
+{thai:"เชิงลึก (choeng luek)", jp:"深い"},
+{thai:"ครอบคลุม (khropkhlum)", jp:"包括的"},
+{thai:"เฉพาะเจาะจง (chaphaw jochong)", jp:"具体的"},
+{thai:"หลากหลาย (laaklaai)", jp:"多様"},
+{thai:"เป็นระบบ (pen rabop)", jp:"体系的"},
+{thai:"อย่างมีประสิทธิภาพ (prasitthiphap)", jp:"効率的に"},
+{thai:"อย่างยั่งยืน (yang yangyuen)", jp:"持続的に"},
+{thai:"อย่างเหมาะเจาะ (mohchao)", jp:"適切に"},
+{thai:"อย่างต่อเนื่อง (to nueang)", jp:"継続的に"},
+{thai:"อย่างกว้างขวาง (kwaangkhwaang)", jp:"広く"},
+{thai:"อย่างรุนแรง (runraeng)", jp:"激しく"},
+{thai:"อย่างมีนัยสำคัญ (nai samkhan)", jp:"有意に"},
+{thai:"อย่างแท้จริง (thaejing)", jp:"真に"},
+{thai:"อย่างลึกซึ้ง (luekseung)", jp:"深く"},
+{thai:"อย่างละเอียด (laaiat)", jp:"詳細に"},
+{thai:"เบื้องต้น (bueangton)", jp:"初期の"},
+{thai:"ขั้นสูง (khansung)", jp:"高度な"},
+{thai:"เชิงคุณภาพ (choeng khunnaphap)", jp:"定性的"},
+{thai:"เชิงปริมาณ (choeng parimaan)", jp:"定量的"},
+{thai:"โดยอัตโนมัติ (attnomat)", jp:"自動的に"},
+{thai:"อย่างหลีกเลี่ยงไม่ได้ (liik liang mai dai)", jp:"避けられず"},
+{thai:"อย่างมีเงื่อนไข (mii nguean khai)", jp:"条件付きで"},
+{thai:"อย่างเท่าเทียม (thaothiam)", jp:"平等に"},
+{thai:"อย่างชัดแจ้ง (chatjaeng)", jp:"明白に"},
+{thai:"อย่างมีเหตุผล (mii hetphon)", jp:"合理的に"},
+{thai:"อย่างเป็นทางการ (pen thangkaan)", jp:"公式に"},
+{thai:"อย่างไม่เป็นทางการ (mai pen thangkaan)", jp:"非公式に"},
+{thai:"อย่างครบถ้วน (khropthuan)", jp:"完全に"},
+{thai:"อย่างจำกัด (jamkat)", jp:"限定的に"},
+{thai:"อย่างเป็นกลาง (pen klaang)", jp:"中立的に"},
+{thai:"อย่างมีประสิทธิผล (prasitthiphon)", jp:"効果的に"},
+{thai:"อย่างมีศักยภาพ (sakkayaphap)", jp:"潜在的に"},
+{thai:"อย่างมีวิจารณญาณ (wijaanayan)", jp:"批判的に"},
+{thai:"อย่างสร้างสรรค์ (saangsan)", jp:"創造的に"},
+{thai:"อย่างยืดหยุ่น (yuetyun)", jp:"柔軟に"},
+{thai:"อย่างเข้มงวด (khemnguat)", jp:"厳格に"},
+{thai:"อย่างเปิดเผย (poet phoei)", jp:"公然と"},
+{thai:"อย่างลับ (lap)", jp:"秘密裏に"},
+{thai:"อย่างมีคุณค่า (mii khunkha)", jp:"価値ある形で"},
+{thai:"อย่างเหมาะสมที่สุด (mohsom thisut)", jp:"最適に"},
+{thai:"กล่าวคือ (klao khue)", jp:"すなわち"},
+{thai:"กล่าวโดยสรุป (klao doi sarup)", jp:"要するに"},
+{thai:"ในทางกลับกัน (nai thaang klap kan)", jp:"一方で"},
+{thai:"ในขณะเดียวกัน (nai khana diao kan)", jp:"同時に"},
+{thai:"ตรงกันข้าม (trongkan khaam)", jp:"逆に"},
+{thai:"ยกตัวอย่างเช่น (yok tua yaang chen)", jp:"例えば"},
+{thai:"กล่าวอีกนัยหนึ่ง (klao ik nai nueng)", jp:"言い換えれば"},
+{thai:"โดยสรุปแล้ว (doi sarup laeo)", jp:"総じて"},
+{thai:"ในแง่นี้ (nai ngae nii)", jp:"この観点では"},
+{thai:"ในระดับหนึ่ง (nai radap nueng)", jp:"ある程度"},
+{thai:"ตามลำดับ (taam lamdap)", jp:"順に"},
+{thai:"โดยเฉลี่ย (doi chalia)", jp:"平均して"},
+{thai:"อย่างไรก็ตาม (yangrai ko taam)", jp:"しかしながら"},
+{thai:"ถึงแม้ว่า (thueng maewa)", jp:"たとえ〜でも"},
+{thai:"หากว่า (haak wa)", jp:"もし"},
+{thai:"ภายใต้ (phaai tai)", jp:"～のもとで"},
+{thai:"อันเนื่องมาจาก (an nueang maa jaak)", jp:"～に起因して"},
+{thai:"ด้วยเหตุนี้ (duai het nii)", jp:"このため"},
+{thai:"ส่งผลให้ (song phon hai)", jp:"～を引き起こす"},
+{thai:"นำไปสู่ (nam bpai suu)", jp:"～につながる"},
+{thai:"ขณะเดียวกัน (khana diao kan)", jp:"同時に"},
+{thai:"ต่อเนื่องจาก (to nueang jaak)", jp:"～に続いて"},
+{thai:"ก่อนที่จะ (kon thi ja)", jp:"～する前に"},
+{thai:"หลังจากที่ (lang jaak thi)", jp:"～した後で"},
+{thai:"ตราบใดที่ (traap dai thi)", jp:"～する限り"},
+{thai:"ไม่ว่าจะ (mai waa ja)", jp:"～であろうと"},
+{thai:"เพียงแต่ (phiang tae)", jp:"ただし"},
+{thai:"แม้กระทั่ง (mae krathang)", jp:"～でさえ"},
+{thai:"โดยแท้จริงแล้ว (doi thaejing laeo)", jp:"実際には"},
+{thai:"ในภาพรวม (nai phaapruam)", jp:"全体として"},
+{thai:"ในเชิง (nai choeng)", jp:"～の観点で"},
+{thai:"ในกรณีที่ (nai karanii thi)", jp:"～の場合"},
+{thai:"เป็นผลมาจาก (pen phon maa jaak)", jp:"～の結果として"},
+{thai:"ส่งผลกระทบต่อ (song phon krathop to)", jp:"～に影響する"},
+{thai:"สอดคล้องกับ (sotkhlong kap)", jp:"～と一致する"},
+{thai:"ขัดแย้งกับ (khatyaeng kap)", jp:"～と矛盾する"},
+{thai:"มีแนวโน้มว่า (mii naewnom wa)", jp:"～の傾向がある"},
+{thai:"เป็นไปได้ว่า (penpai dai wa)", jp:"～の可能性がある"},
+{thai:"อาจกล่าวได้ว่า (aat klao dai wa)", jp:"～と言える"},
+{thai:"โดยพิจารณาจาก (doi phijarana jaak)", jp:"～から判断して"},
+{thai:"ชีววิทยา (chiwawitthaya)", jp:"生物学"},
+{thai:"เคมี (kheemi)", jp:"化学"},
+{thai:"ฟิสิกส์ (fisik)", jp:"物理学"},
+{thai:"คณิตศาสตร์ (khanitsaat)", jp:"数学"},
+{thai:"สถิติ (sathiti)", jp:"統計"},
+{thai:"อัลกอริทึม (algorithm)", jp:"アルゴリズム"},
+{thai:"ปัญญาประดิษฐ์ (AI)", jp:"人工知能"},
+{thai:"การประมวลผล (kaan pramuanphon)", jp:"処理"},
+{thai:"ฐานข้อมูล (thaan khomun)", jp:"データベース"},
+{thai:"เครือข่าย (khrua khaai)", jp:"ネットワーク"},
+{thai:"วิศวกรรม (wisawakam)", jp:"工学"},
+{thai:"อุตสาหกรรม (utsahakam)", jp:"産業"},
+{thai:"การผลิต (kaan phalit)", jp:"生産"},
+{thai:"โลจิสติกส์ (logistics)", jp:"物流"},
+{thai:"ซัพพลายเชน (supply chain)", jp:"サプライチェーン"},
+{thai:"การจัดการ (kaan jatkaan)", jp:"管理"},
+{thai:"กลยุทธ์ (klayut)", jp:"戦略"},
+{thai:"การวางแผน (kaan waang phaen)", jp:"計画"},
+{thai:"การดำเนินงาน (kaan damnoen ngaan)", jp:"運営"},
+{thai:"ประสิทธิภาพ (prasitthiphap)", jp:"効率"},
+{thai:"ภูมิศาสตร์ (phuumisaat)", jp:"地理学"},
+{thai:"ธรณีวิทยา (tharaniwitthaya)", jp:"地質学"},
+{thai:"ภูมิอากาศ (phuumiaagaat)", jp:"気候"},
+{thai:"พิบัติภัย (phibatphai)", jp:"災害"},
+{thai:"การปรับตัว (kaan prap tua)", jp:"適応"},
+{thai:"นโยบาย (nayobai)", jp:"政策"},
+{thai:"การบริหารรัฐกิจ (ratthakit)", jp:"行政"},
+{thai:"ความร่วมมือ (khwaam ruam mue)", jp:"協力"},
+{thai:"การเจรจา (kaan joraja)", jp:"交渉"},
+{thai:"ข้อตกลง (khotoklong)", jp:"合意"},
+{thai:"จิตวิทยา (jitwitthaya)", jp:"心理学"},
+{thai:"พฤติกรรม (phruttikam)", jp:"行動"},
+{thai:"แรงจูงใจ (raengjuungjai)", jp:"動機"},
+{thai:"การรับรู้ (kaan rapruu)", jp:"認知"},
+{thai:"อารมณ์ (aarom)", jp:"感情"},
+{thai:"นวัตกรรม (nawattakam)", jp:"イノベーション"},
+{thai:"การออกแบบ (kaan okbaep)", jp:"デザイン"},
+{thai:"ความคิดสร้างสรรค์ (khwaam khit saangsan)", jp:"創造性"},
+{thai:"การพัฒนาอย่างยั่งยืน (sustainable development)", jp:"持続可能な開発"},
+{thai:"การเปลี่ยนผ่าน (kaan plian phaan)", jp:"移行"}
+ ]
+};
+
+let questions = [];
+let current = 0;
+let score = 0;
+let wrongAnswers = [];
+let currentWord = "";
+
+function shuffle(arr) {
+ return arr.sort(() => Math.random() - 0.5);
+}
+
+function speak(text) {
+ const utter = new SpeechSynthesisUtterance(text);
+ utter.lang = 'th-TH';
+ speechSynthesis.speak(utter);
+}
+
+function startQuiz() {
+ const level = document.getElementById("level").value;
+ questions = shuffle([...data[level]]).slice(0, 20);
+ current = 0;
+ score = 0;
+ wrongAnswers = [];
+ showQuestion();
+}
+
+function startReview() {
+ if(wrongAnswers.length === 0){
+   alert("復習する問題がありません");
+   return;
+ }
+ questions = shuffle([...wrongAnswers]);
+ current = 0;
+ score = 0;
+ showQuestion();
+}
+
+function showQuestion() {
+ const q = questions[current];
+ currentWord = q.thai;
+ document.getElementById("question").innerText = q.thai;
+ document.getElementById("progress").innerText = `${current+1} / ${questions.length}  スコア: ${score}`;
+
+ speak(q.thai);
+
+ const choicesDiv = document.getElementById("choices");
+ choicesDiv.innerHTML = "";
+
+ const level = document.getElementById("level").value;
+ const pool = data[level];
+
+ const correct = q.jp;
+ let wrongOptions = pool.filter(item => item.jp !== correct);
+ const wrong = wrongOptions[Math.floor(Math.random()*wrongOptions.length)].jp;
+
+ const options = shuffle([correct, wrong]);
+
+ options.forEach(opt => {
+   const btn = document.createElement("button");
+   btn.innerText = opt;
+   btn.classList.add("choice");
+   btn.onclick = () => checkAnswer(opt, correct);
+   choicesDiv.appendChild(btn);
+ });
+}
+
+function checkAnswer(selected, correct) {
+ const buttons = document.querySelectorAll("#choices button");
+ const result = document.getElementById("result");
+ const q = questions[current];
+
+ buttons.forEach(btn => {
+   if(btn.innerText === correct){
+     btn.classList.add("correct");
+   }
+   if(btn.innerText === selected && selected !== correct){
+     btn.classList.add("wrong");
+   }
+   btn.disabled = true;
+ });
+
+ if(selected === correct){
+   result.innerText = "〇 正解！";
+   score++;
+ } else {
+   result.innerText = "× 不正解";
+   wrongAnswers.push(q);
+ }
+
+ setTimeout(() => {
+   current++;
+   result.innerText = "";
+   if(current < questions.length){
+     showQuestion();
+   } else {
+     document.getElementById("question").innerText = `終了！ ${score} / ${questions.length}`;
+     document.getElementById("choices").innerHTML = "";
+   }
+ }, 1000);
+}
+</script>
+</body>
+</html>
